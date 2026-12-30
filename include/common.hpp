@@ -34,7 +34,7 @@
 // usage of hugepages
 
 typedef unsigned long long IType;
-#if 1
+#ifndef SINGLE_PRECISION
 typedef double FType;
 #define POTRF  dpotrf_
 #define POTRS  dpotrs_
@@ -42,6 +42,7 @@ typedef double FType;
 #define SYRK   cblas_dsyrk
 #else
 typedef float FType;
+#define USE_32BIT_TYPE
 #define POTRF  spotrf
 #define POTRS  spotrs
 #define GELSY  sgelsy

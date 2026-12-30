@@ -22,5 +22,8 @@ MAX_NUM_MODES = 5
 ALTERNATIVE_PEXT = true
 THP_PRE_ALLOCATION = false
 
+# true: single precision, false: double precision. Run make clean after changing it.
+SINGLE_PRECISION = false
+
 MEMTRACE = false
 DEBUG = false

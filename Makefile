@@ -29,6 +29,9 @@ endif
 ifeq ($(ALTERNATIVE_PEXT),true)
 DEFINES += -DALT_PEXT
 endif
+ifeq ($(SINGLE_PRECISION),true)
+DEFINES += -DSINGLE_PRECISION
+endif
 ifeq ($(MEMTRACE),true)
 DEFINES += -DALTO_MEM_TRACE
 endif

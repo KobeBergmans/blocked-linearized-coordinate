@@ -15,6 +15,12 @@
 #include <cblas.h>
 #include <lapacke.h>
 typedef size_t MKL_INT;
+// OpenBLAS: lapacke.h declares these with an extra argument, which its LAPACK_ macros fill in
+#define dpotrf_(...) LAPACK_dpotrf(__VA_ARGS__)
+#define dpotrs_(...) LAPACK_dpotrs(__VA_ARGS__)
+#define spotrf(...)  LAPACK_spotrf(__VA_ARGS__)
+#define spotrs(...)  LAPACK_spotrs(__VA_ARGS__)
+#define sgelsy       sgelsy_
 #endif
 
 #include "common.hpp"
@@ -571,7 +577,7 @@ static void pseudo_inverse(FType** grams, KruskalModel* M, IType mode)
   assert(scratch);
 
   // Do manual transpose for gram matrix so that we use col_major instead of row_major
-  double * vals = (double*) AlignedMalloc(sizeof(double) * rank * rank);
+  FType * vals = (FType*) AlignedMalloc(sizeof(FType) * rank * rank);
   assert(vals);
 
   #pragma unroll
@@ -622,14 +628,14 @@ static void pseudo_inverse(FType** grams, KruskalModel* M, IType mode)
     lapack_int* jpvt = (lapack_int*) AlignedMalloc(sizeof(lapack_int) * rank);
     memset(jpvt, 0, sizeof(lapack_int) * rank);
     lapack_int lwork = -1;
-    double work_qr;
+    FType work_qr;
     lapack_int ret_rank;
     lapack_int info_dgelsy;
-    double rcond = -1.0f;//1.1e-16;
+    FType rcond = -1.0f;//1.1e-16;
     
     GELSY(&_rank, &_rank, &I, grams[mode], &_rank, M->U[mode], &_rank,
           jpvt, &rcond, &ret_rank, &work_qr, &lwork, &info_dgelsy);
-    double* work = (double*) AlignedMalloc(sizeof(double) * work_qr);
+    FType* work = (FType*) AlignedMalloc(sizeof(FType) * work_qr);
     GELSY(&_rank, &_rank, &I, grams[mode], &_rank, M->U[mode], &_rank,
           jpvt, &rcond, &ret_rank, work, &lwork, &info_dgelsy);
     

@@ -1905,20 +1905,26 @@ void mttkrp_alto_dev(blcotensor* at_host, KruskalModel* M, int kernel, int iters
     // Use events in stream-0 for accurate timing.
     // stream-0 is always synchronous (implicit cudaDeviceSynchronize() between calls),
     // i.e, it forces the host to wait until all issued CUDA/device calls are complete.
-    float etime = 0, ms;
-    cudaEvent_t start_event, stop_event;
+    float etime = 0, ms, zero_ms;
+    cudaEvent_t start_event, zeroed_event, stop_event;
     check_cuda(cudaEventCreate(&start_event), "cudaEventCreate");
+    check_cuda(cudaEventCreate(&zeroed_event), "cudaEventCreate");
     check_cuda(cudaEventCreate(&stop_event), "cudaEventCreate");
     
     printf("--> Start MTTKRP mode %d (%d iters)\n", target_mode, iters);
     for (IType i = 0; i < iters; i++) {
+        // The kernels add to the output, so it is zeroed before every MTTKRP (as in CP-ALS). Both parts are timed.
         cudaEventRecord(start_event, 0);
-        
+        check_cuda(cudaMemset(mats_staging_ptr[target_mode], 0, sizeof(FType) * tmode_length * M->rank), "cudaMemset output");
+        check_cuda(cudaEventRecord(zeroed_event, 0), "cudaEventRecord");
+
         mttkrp_alto_dev_onemode<LIT>(at_host, at_dev, M, mats_staging_ptr[target_mode], kernel, target_mode, thread_cf, stream_data, nprtn, mats_staging_ptr, mats_dev, partial_matrices, partial_matrices_dev);
 
         check_cuda(cudaEventRecord(stop_event, 0), "cudaEventRecord");
         check_cuda(cudaEventSynchronize(stop_event), "cudaEventSynchronize");
-        check_cuda(cudaEventElapsedTime(&ms, start_event, stop_event), "cudaEventElapsedTime");
+        check_cuda(cudaEventElapsedTime(&zero_ms, start_event, zeroed_event), "cudaEventElapsedTime");
+        check_cuda(cudaEventElapsedTime(&ms, zeroed_event, stop_event), "cudaEventElapsedTime");
+        printf("TIMING value_bytes=%zu mode=%d iter=%d zero_ms=%.6f mttkrp_ms=%.6f\n", sizeof(FType), target_mode, (int) i, zero_ms, ms);
         etime += ms;
     }
 
@@ -1946,6 +1952,7 @@ void mttkrp_alto_dev(blcotensor* at_host, KruskalModel* M, int kernel, int iters
 
     // Clean up
     cudaEventDestroy(start_event);
+    cudaEventDestroy(zeroed_event);
     cudaEventDestroy(stop_event);
     delete_blcotensor_device(at_dev);
     destroy_kruskal_model_dev(M_dev);

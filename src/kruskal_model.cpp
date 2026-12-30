@@ -201,7 +201,7 @@ static void inline MatMaxNorm(IType dim, IType rank, FType * vals, FType * lambd
         // If any entry is less than 1, set it to 1
         #pragma omp simd
         for(IType i = 0; i < rank; i++) {
-            _lambda[i] = std::max(_lambda[i], 1.);
+            _lambda[i] = std::max(_lambda[i], (FType) 1.);
         }
 
         #pragma omp for reduction(max: lambda[:rank]) schedule(static)
